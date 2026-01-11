@@ -1,0 +1,52 @@
+{% extends 'services/base.html' %}
+
+{% block title %}{{ category.name }} - {{ settings.site_name }}{% endblock %}
+
+{% block content %}
+<div class="bg-blue-900 py-12 text-white">
+    <div class="container mx-auto px-4">
+        <h1 class="text-3xl font-bold">{{ category.name }}</h1>
+        <p class="mt-2 text-blue-100">تصفح جميع الخدمات المتاحة في هذا القسم</p>
+    </div>
+</div>
+
+<div class="container mx-auto px-4 py-12">
+    {% if products %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        {% for product in products %}
+        <div class="bg-white rounded-xl shadow-sm overflow-hidden hover:shadow-lg transition flex flex-col">
+            <div class="relative h-48">
+                <img src="{{ product.image.url }}" alt="{{ product.name }}" class="w-full h-full object-cover">
+                {% if product.old_price %}
+                <span class="absolute top-2 right-2 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded">خصم</span>
+                {% endif %}
+            </div>
+            <div class="p-4 flex-grow">
+                <h3 class="font-bold text-lg mb-2 line-clamp-2 h-14">{{ product.name }}</h3>
+                <div class="flex items-center justify-between mt-4">
+                    <div>
+                        <span class="text-blue-900 font-bold text-xl">{{ product.price }} ر.س</span>
+                        {% if product.old_price %}
+                        <span class="text-gray-400 line-through text-sm mr-2">{{ product.old_price }} ر.س</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="p-4 pt-0">
+                <form action="{% url 'cart_add' product.id %}" method="POST">
+                    {% csrf_token %}
+                    <button type="submit" class="block w-full bg-blue-900 text-white text-center py-2 rounded-lg hover:bg-blue-800 transition">أضف للسلة</button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-20">
+        <i class="fas fa-box-open text-6xl text-gray-300 mb-4"></i>
+        <p class="text-gray-500 text-xl">لا توجد خدمات متاحة في هذا القسم حالياً.</p>
+        <a href="{% url 'home' %}" class="mt-4 inline-block text-blue-600 hover:underline">العودة للرئيسية</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

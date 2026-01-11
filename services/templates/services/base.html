@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ settings.site_name }}{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap');
+        
+        :root {
+            --primary-color: {{ settings.primary_color|default:"#1e3a8a" }};
+            --secondary-color: {{ settings.secondary_color|default:"#f8fafc" }};
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: var(--secondary-color);
+            color: #1e293b;
+            overflow-x: hidden;
+        }
+
+        .bg-primary { background-color: var(--primary-color); }
+        .text-primary { color: var(--primary-color); }
+        .border-primary { border-color: var(--primary-color); }
+        
+        /* Glassmorphism */
+        .glass-nav {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+
+        /* Animations */
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-slide-up { animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        /* Custom UI Elements */
+        .card-hover {
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .card-hover:hover {
+            transform: translateY(-10px);
+            shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1);
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .btn-primary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
+            opacity: 0.9;
+        }
+
+        /* Navigation underline effect */
+        .nav-link {
+            position: relative;
+            font-weight: 600;
+        }
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: -4px;
+            right: 0;
+            background-color: var(--primary-color);
+            transition: width 0.3s ease;
+        }
+        .nav-link:hover::after {
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="glass-nav shadow-sm sticky top-0 z-50 border-b border-white/20">
+        <div class="container mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center">
+                <button id="menu-btn" class="lg:hidden ml-4 text-gray-600 hover:text-primary transition">
+                    <i class="fas fa-th-large text-2xl"></i>
+                </button>
+                <a href="{% url 'home' %}" class="flex items-center group">
+                    {% if settings.logo %}
+                    <img src="{{ settings.logo.url }}" alt="{{ settings.site_name }}" class="h-12 group-hover:scale-105 transition duration-300">
+                    {% else %}
+                    <span class="text-2xl font-black text-primary tracking-tight">{{ settings.site_name }}</span>
+                    {% endif %}
+                </a>
+            </div>
+
+            <nav class="hidden lg:flex items-center space-x-8 space-x-reverse">
+                <a href="{% url 'home' %}" class="nav-link text-gray-700 hover:text-primary transition-colors">الرئيسية</a>
+                {% for category in categories|slice:":5" %}
+                <a href="{% url 'category_detail' category.id %}" class="nav-link text-gray-700 hover:text-primary transition-colors">{{ category.name }}</a>
+                {% endfor %}
+            </nav>
+
+            <div class="flex items-center space-x-5 space-x-reverse">
+                <a href="{% url 'cart_detail' %}" class="text-gray-600 hover:text-primary relative p-2 rounded-full hover:bg-gray-100 transition">
+                    <i class="fas fa-shopping-bag text-xl"></i>
+                    {% if cart|length > 0 %}
+                    <span class="absolute top-0 right-0 bg-red-500 text-white text-[10px] font-bold rounded-full h-5 w-5 flex items-center justify-center border-2 border-white">{{ cart|length }}</span>
+                    {% endif %}
+                </a>
+                <a href="/admin/" class="btn-primary px-6 py-2.5 rounded-full font-bold">دخول</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Menu -->
+    <div id="mobile-menu" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[60] hidden transition-opacity duration-300">
+        <div class="bg-white w-72 h-full p-6 shadow-2xl transform transition-transform duration-300 -translate-x-full" id="mobile-menu-content">
+            <div class="flex justify-between items-center mb-10">
+                <span class="font-black text-xl text-primary">القائمة</span>
+                <button id="close-menu" class="text-gray-400 hover:text-red-500 transition"><i class="fas fa-times text-2xl"></i></button>
+            </div>
+            <ul class="space-y-6">
+                <li><a href="{% url 'home' %}" class="flex items-center text-gray-700 font-bold hover:text-primary transition"><i class="fas fa-home ml-3"></i> الرئيسية</a></li>
+                {% for category in categories %}
+                <li><a href="{% url 'category_detail' category.id %}" class="flex items-center text-gray-700 font-bold hover:text-primary transition"><i class="fas fa-layer-group ml-3"></i> {{ category.name }}</a></li>
+                {% endfor %}
+            </ul>
+            <div class="mt-12 pt-12 border-t border-gray-100">
+                <p class="text-sm text-gray-400 mb-4">تواصل معنا</p>
+                <div class="flex space-x-4 space-x-reverse">
+                    {% if settings.whatsapp %}
+                    <a href="https://wa.me/{{ settings.whatsapp }}" class="w-10 h-10 rounded-full bg-green-50 text-green-500 flex items-center justify-center hover:bg-green-500 hover:text-white transition"><i class="fab fa-whatsapp"></i></a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <main class="min-h-screen">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t mt-20 py-16">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-12">
+                <div class="col-span-1 md:col-span-2">
+                    <a href="{% url 'home' %}" class="inline-block mb-6">
+                        {% if settings.logo %}
+                        <img src="{{ settings.logo.url }}" alt="{{ settings.site_name }}" class="h-12">
+                        {% else %}
+                        <span class="text-2xl font-black text-primary">{{ settings.site_name }}</span>
+                        {% endif %}
+                    </a>
+                    <p class="text-gray-500 leading-relaxed max-w-md">{{ settings.footer_text|default:"نحن نقدم أفضل الحلول والخدمات الإلكترونية لعملائنا بأعلى معايير الجودة والاحترافية." }}</p>
+                </div>
+                <div>
+                    <h3 class="font-bold text-gray-900 mb-6">روابط سريعة</h3>
+                    <ul class="space-y-4 text-gray-500">
+                        <li><a href="{% url 'home' %}" class="hover:text-primary transition">الرئيسية</a></li>
+                        <li><a href="#" class="hover:text-primary transition">من نحن</a></li>
+                        <li><a href="#" class="hover:text-primary transition">سياسة الخصوصية</a></li>
+                        <li><a href="#" class="hover:text-primary transition">الشروط والأحكام</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="font-bold text-gray-900 mb-6">تواصل معنا</h3>
+                    <div class="space-y-4">
+                        {% if settings.whatsapp %}
+                        <a href="https://wa.me/{{ settings.whatsapp }}" class="flex items-center text-gray-500 hover:text-green-500 transition">
+                            <i class="fab fa-whatsapp ml-3 text-xl"></i>
+                            <span>{{ settings.whatsapp }}</span>
+                        </a>
+                        {% endif %}
+                        {% if settings.email %}
+                        <a href="mailto:{{ settings.email }}" class="flex items-center text-gray-500 hover:text-primary transition">
+                            <i class="fas fa-envelope ml-3 text-xl"></i>
+                            <span>{{ settings.email }}</span>
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="border-t border-gray-100 mt-16 pt-8 flex flex-col md:row justify-between items-center text-gray-400 text-sm">
+                <p>&copy; 2026 {{ settings.site_name }}. جميع الحقوق محفوظة.</p>
+                <div class="flex space-x-6 space-x-reverse mt-4 md:mt-0">
+                    {% if settings.facebook %}<a href="{{ settings.facebook }}" class="hover:text-primary transition"><i class="fab fa-facebook-f"></i></a>{% endif %}
+                    {% if settings.twitter %}<a href="{{ settings.twitter }}" class="hover:text-primary transition"><i class="fab fa-twitter"></i></a>{% endif %}
+                    {% if settings.instagram %}<a href="{{ settings.instagram }}" class="hover:text-primary transition"><i class="fab fa-instagram"></i></a>{% endif %}
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- WhatsApp Floating Button -->
+    {% if settings.whatsapp %}
+    <a href="https://wa.me/{{ settings.whatsapp }}" class="fixed bottom-8 right-8 bg-green-500 text-white h-16 w-16 rounded-full flex items-center justify-center shadow-2xl hover:bg-green-600 hover:scale-110 transition-all z-50 group">
+        <i class="fab fa-whatsapp text-3xl"></i>
+        <span class="absolute right-20 bg-white text-gray-900 px-4 py-2 rounded-lg shadow-xl text-sm font-bold opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">تحدث معنا</span>
+    </a>
+    {% endif %}
+
+    <script>
+        const menuBtn = document.getElementById('menu-btn');
+        const closeMenu = document.getElementById('close-menu');
+        const mobileMenu = document.getElementById('mobile-menu');
+        const mobileMenuContent = document.getElementById('mobile-menu-content');
+
+        menuBtn.addEventListener('click', () => {
+            mobileMenu.classList.remove('hidden');
+            setTimeout(() => {
+                mobileMenuContent.classList.remove('-translate-x-full');
+            }, 10);
+        });
+
+        closeMenu.addEventListener('click', () => {
+            mobileMenuContent.classList.add('-translate-x-full');
+            setTimeout(() => {
+                mobileMenu.classList.add('hidden');
+            }, 300);
+        });
+
+        mobileMenu.addEventListener('click', (e) => {
+            if (e.target === mobileMenu) closeMenu.click();
+        });
+    </script>
+</body>
+</html>
